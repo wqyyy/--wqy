@@ -32,7 +32,7 @@ describe("new task entry", () => {
     render(<MemoryRouter initialEntries={[`/policy-writing/pre-evaluation${query}`]}><TaskVersionBoundary><PolicyPreEvaluationPage /></TaskVersionBoundary></MemoryRouter>);
     expect(screen.getByRole("heading", { name: "选择待评估政策" })).toBeInTheDocument();
     expect(screen.queryByText("旧评估内容")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "版本管理" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "版本历史" })).toBeDisabled();
   });
 
   it("opens policy selection for a new evaluation instead of archived version details", () => {

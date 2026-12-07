@@ -186,13 +186,14 @@ export const dashboardData = {
 };
 
 export const evaluationItems = [
-  { id: "hq-dataset", name: "经开区高质量数据集典型案例认定", department: "信息技术产业局", enterpriseCount: 12, deadline: "2025-12-31", status: "评优中" },
-  { id: "1", name: "高新技术企业培育奖励", department: "科技局", enterpriseCount: 86, deadline: "2024-12-31", status: "待评优" },
-  { id: "2", name: "技术改造投资补贴", department: "经信局", enterpriseCount: 124, deadline: "2024-12-25", status: "待评优" },
-  { id: "3", name: "研发投入奖励", department: "科技局", enterpriseCount: 67, deadline: "2024-12-20", status: "已完成" },
-  { id: "4", name: "数字化转型示范企业", department: "经信局", enterpriseCount: 45, deadline: "2024-12-15", status: "已完成" },
-  { id: "5", name: "绿色工厂认定奖励", department: "发改委", enterpriseCount: 32, deadline: "2025-01-15", status: "待评优" },
-  { id: "6", name: "创新创业大赛获奖企业扶持", department: "科技局", enterpriseCount: 28, deadline: "2025-01-10", status: "待评优" },
+  // Publication dates are demo fixtures, not verified official release dates.
+  { id: "hq-dataset", name: "经开区高质量数据集典型案例认定", department: "信息技术产业局", enterpriseCount: 12, publishedAt: "2025-11-01", deadline: "2025-12-31", status: "评优中" },
+  { id: "1", name: "高新技术企业培育奖励", department: "科技局", enterpriseCount: 86, publishedAt: "2024-11-01", deadline: "2024-12-31", status: "待评优" },
+  { id: "2", name: "技术改造投资补贴", department: "经信局", enterpriseCount: 124, publishedAt: "2024-11-05", deadline: "2024-12-25", status: "待评优" },
+  { id: "3", name: "研发投入奖励", department: "科技局", enterpriseCount: 67, publishedAt: "2024-10-20", deadline: "2024-12-20", status: "已完成" },
+  { id: "4", name: "数字化转型示范企业", department: "经信局", enterpriseCount: 45, publishedAt: "2024-10-15", deadline: "2024-12-15", status: "已完成" },
+  { id: "5", name: "绿色工厂认定奖励", department: "发改委", enterpriseCount: 32, publishedAt: "2024-11-15", deadline: "2025-01-15", status: "待评优" },
+  { id: "6", name: "创新创业大赛获奖企业扶持", department: "科技局", enterpriseCount: 28, publishedAt: "2024-11-10", deadline: "2025-01-10", status: "待评优" },
 ];
 
 export const evaluationDetail = {

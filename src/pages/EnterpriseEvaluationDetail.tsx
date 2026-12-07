@@ -118,7 +118,10 @@ function EnterpriseEvaluationWorkspace() {
   useEffect(() => {
     if (!criteriaUploaded && !savedProgress) return;
     try {
-      localStorage.setItem(progressKey, JSON.stringify({ criteriaUploaded, criteriaParsed, criteriaConfirmed, scoringCompleted, scoringInProgress, parsing, archived, uploadedFile, criteria: editedCriteria, results, scoringProgress }));
+      const snapshot = { criteriaUploaded, criteriaParsed, criteriaConfirmed, scoringCompleted, scoringInProgress, parsing, archived, uploadedFile, criteria: editedCriteria, results, scoringProgress };
+      const previous = JSON.parse(localStorage.getItem(progressKey) || "null");
+      const changed = !previous || Object.entries(snapshot).some(([key, value]) => JSON.stringify(value) !== JSON.stringify(previous[key]));
+      if (changed) localStorage.setItem(progressKey, JSON.stringify({ ...snapshot, updatedAt: new Date().toISOString() }));
     } catch { setToastMessage("评优进度保存失败，请检查浏览器存储空间"); }
   }, [progressKey, criteriaUploaded, criteriaParsed, criteriaConfirmed, scoringCompleted, scoringInProgress, parsing, archived, uploadedFile, editedCriteria, results, scoringProgress]);
 
@@ -144,7 +147,7 @@ function EnterpriseEvaluationWorkspace() {
     if (keyword) {
       list = list.filter(
         (company) =>
-          company.name.toLowerCase().includes(keyword) || company.creditCode.toLowerCase().includes(keyword),
+          company.name.toLowerCase().includes(keyword),
       );
     }
     if (scoringCompleted) {
@@ -251,8 +254,8 @@ function EnterpriseEvaluationWorkspace() {
   const handleFile = (file?: File | null) => {
     if (!file || archived) return;
     const lower = file.name.toLowerCase();
-    if (![".pdf", ".doc", ".docx"].some((ext) => lower.endsWith(ext))) {
-      showToast("仅支持 pdf、word 格式");
+    if (![".doc", ".docx"].some((ext) => lower.endsWith(ext))) {
+      showToast("仅支持 .doc、.docx 文件");
       return;
     }
     setUploadedFile({ name: file.name, size: formatFileSize(file.size) });
@@ -438,7 +441,7 @@ function EnterpriseEvaluationWorkspace() {
       ? evaluationCompanies.length
       : evaluationCompanies.filter(
           (company) =>
-            company.name.toLowerCase().includes(keyword) || company.creditCode.toLowerCase().includes(keyword),
+            company.name.toLowerCase().includes(keyword),
         ).length;
     if (!count) showToast("未找到匹配的企业");
     else showToast(`找到 ${count} 家企业`);
@@ -552,7 +555,7 @@ function EnterpriseEvaluationWorkspace() {
                               </div>
                               <div>
                                 <div className="upload-text-sm">上传评分表</div>
-                                <div className="upload-hint-sm">支持pdf、word格式，上传后自动解析</div>
+                                <div className="upload-hint-sm">支持 .doc、.docx 文件，上传后自动解析</div>
                               </div>
                             </div>
                           </div>
@@ -573,7 +576,7 @@ function EnterpriseEvaluationWorkspace() {
                         <input
                           ref={fileInputRef}
                           type="file"
-                          accept=".pdf,.doc,.docx"
+                          accept=".doc,.docx"
                           style={{ display: "none" }}
                           onChange={(event) => handleFile(event.target.files?.[0])}
                         />
@@ -583,7 +586,6 @@ function EnterpriseEvaluationWorkspace() {
                         <div className="parsing-box-compact">
                           <div className="spinner-sm" />
                           <div className="parsing-text-sm">正在智能解析评分标准...</div>
-                          <div className="parsing-hint-sm">AI正在识别一级指标、二级指标、分值及评分规则</div>
                         </div>
                       </div>
                     )}
@@ -617,6 +619,10 @@ function EnterpriseEvaluationWorkspace() {
                       </div>
                     </div>
 
+                    {scoringInProgress && <div className="batch-scoring-progress" role="status">
+                      <div className="batch-scoring-progress-header"><div className="spinner-sm batch-scoring-spinner" /><div className="batch-scoring-copy"><div className="batch-scoring-title">正在评分：<span>{scoringProgress.name}</span></div><div className="batch-scoring-meta">进度：<span>{scoringProgress.index}/{scoringProgress.total}</span></div></div></div>
+                      <div className="batch-scoring-track" role="progressbar" aria-label="企业评分进度" aria-valuemin={0} aria-valuemax={scoringProgress.total} aria-valuenow={scoringProgress.index}><div className="batch-scoring-bar" style={{ width: `${scoringProgress.total ? (scoringProgress.index / scoringProgress.total) * 100 : 0}%` }} /></div>
+                    </div>}
                     <div className={`criteria-list${criteriaConfirmed ? " criteria-list-confirmed" : ""}`}>
                       {editedCriteria.indicators.map((indicator, level1Index) => {
                         const collapsed = !!collapsedLevel1[level1Index];
@@ -844,32 +850,6 @@ function EnterpriseEvaluationWorkspace() {
                       )}
                     </div>
 
-                    {scoringInProgress && (
-                      <div className="batch-scoring-progress">
-                        <div className="batch-scoring-progress-header">
-                          <div className="spinner-sm batch-scoring-spinner" />
-                          <div className="batch-scoring-copy">
-                            <div className="batch-scoring-title">
-                              正在评分：<span>{scoringProgress.name}</span>
-                            </div>
-                            <div className="batch-scoring-meta">
-                              进度：
-                              <span>
-                                {scoringProgress.index}/{scoringProgress.total}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                        <div className="batch-scoring-track">
-                          <div
-                            className="batch-scoring-bar"
-                            style={{
-                              width: `${scoringProgress.total ? (scoringProgress.index / scoringProgress.total) * 100 : 0}%`,
-                            }}
-                          />
-                        </div>
-                      </div>
-                    )}
 
                     <div className={`action-bar-compact action-bar-top${scoringInProgress || criteriaConfirmed ? " action-bar-split" : ""}`}>
                       {scoringInProgress ? (
@@ -886,8 +866,8 @@ function EnterpriseEvaluationWorkspace() {
                           <button type="button" className="btn btn-secondary btn-sm" onClick={backToCriteriaEdit}>
                             返回编辑
                           </button>
-                          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setCurrentView("upload")}>
-                            返回上一步
+                          <button type="button" className="btn btn-secondary btn-sm" onClick={beginScoring}>
+                            重新开始评分
                           </button>
                         </>
                       ) : (
@@ -999,7 +979,7 @@ function EnterpriseEvaluationWorkspace() {
                 <input
                   type="text"
                   className="search-input-sm"
-                  placeholder="搜索企业名称或统一社会信用代码"
+                  placeholder="搜索企业名称"
                   value={searchInput}
                   onChange={(event) => setSearchInput(event.target.value)}
                   onKeyDown={(event) => {
@@ -1154,7 +1134,7 @@ function EnterpriseEvaluationWorkspace() {
             </button>
             <ArchiveConfirmButton className="btn btn-primary" disabled={archived || !scoringCompleted} onConfirm={() => {
               try {
-                localStorage.setItem(archiveKey, JSON.stringify({ criteria: editedCriteria, results }));
+                localStorage.setItem(archiveKey, JSON.stringify({ criteria: editedCriteria, results, updatedAt: new Date().toISOString() }));
                 setArchived(true);
                 showToast("评优任务已归档");
               } catch { showToast("归档失败，请检查浏览器存储空间"); }
@@ -1319,7 +1299,6 @@ function EnterpriseEvaluationWorkspace() {
                                     setMaterialLocation({ page: score.evidence.page, excerpt: score.evidence.excerpt });
                                   }}>查看原文件</button>
                                 </div>
-                                {score.evidence.excerpt || "暂无材料摘录"}
                               </div>
                             </div>
                           </div>

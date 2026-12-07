@@ -25,7 +25,7 @@ describe("task version entry", () => {
     const archived = archiveTaskVersion(kind as TaskKind, "a", current.id);
     render(<MemoryRouter initialEntries={[`${route}&taskVersion=${archived.id}`]}><TaskVersionBoundary><OriginalDetail /><TaskHistoryButton /></TaskVersionBoundary></MemoryRouter>);
     expect(screen.getByLabelText("最新内容")).not.toHaveAttribute("readonly");
-    fireEvent.click(screen.getByRole("button", { name: "版本管理" }));
+    fireEvent.click(screen.getByRole("button", { name: "版本历史" }));
     expect(screen.queryByRole("button", { name: "编辑", exact: true })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "下载", exact: true })).not.toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "查看详情" })).toHaveLength(3);
@@ -54,13 +54,13 @@ describe("task version entry", () => {
     recordTaskVersion(kind as TaskKind, { id: "a", title: "成功版本", status: "已完成" });
     recordTaskVersion(kind as TaskKind, { id: "a", title: "失败版本", status: "失败" });
     render(<MemoryRouter initialEntries={[route]}><TaskVersionBoundary><OriginalDetail /><TaskHistoryButton /></TaskVersionBoundary></MemoryRouter>);
-    fireEvent.click(screen.getByRole("button", { name: "版本管理" }));
+    fireEvent.click(screen.getByRole("button", { name: "版本历史" }));
     expect(screen.queryByRole("button", { name: "归档", exact: true })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "基于此版本重跑" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "编辑", exact: true })).not.toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "查看详情" })).toHaveLength(2);
     expect(screen.queryByRole("button", { name: "下载", exact: true })).not.toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "删除", exact: true })).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "删除", exact: true })).not.toBeInTheDocument();
   });
   it.each([
     ["compare", "/policy-analysis?mode=compare&taskId=a"],
@@ -68,46 +68,39 @@ describe("task version entry", () => {
   ])("hides the version entry for %s without removing detail content", (kind, route) => {
     recordTaskVersion(kind as TaskKind, { id: "a", title: "任务", status: "进行中" });
     render(<MemoryRouter initialEntries={[route]}><TaskVersionBoundary><OriginalDetail /></TaskVersionBoundary></MemoryRouter>);
-    expect(screen.queryByRole("button", { name: "版本管理" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "版本历史" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "历史版本" })).not.toBeInTheDocument();
     expect(screen.getByTestId("original-detail")).toBeInTheDocument();
   });
-  it("deletes a historical version only after confirmation", () => {
+  it("keeps saved versions without exposing deletion", () => {
     recordTaskVersion("evaluation", { id: "a", title: "第一版", status: "已完成" });
     recordTaskVersion("evaluation", { id: "a", title: "第二版", status: "已完成" });
     show("");
-    fireEvent.click(screen.getByRole("button", { name: "版本管理" }));
+    fireEvent.click(screen.getByRole("button", { name: "版本历史" }));
     expect(screen.queryByRole("button", { name: "下载", exact: true })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "编辑", exact: true })).not.toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole("button", { name: "删除" })[0]);
-    expect(screen.getByRole("alertdialog")).toHaveTextContent("删除后无法恢复");
+    expect(screen.queryByRole("button", { name: "删除" })).not.toBeInTheDocument();
     expect(readTaskVersions("evaluation", "a")).toHaveLength(2);
-    fireEvent.click(screen.getByRole("button", { name: "取消" }));
-    expect(readTaskVersions("evaluation", "a")).toHaveLength(2);
-    fireEvent.click(screen.getAllByRole("button", { name: "删除" })[0]);
-    fireEvent.click(screen.getByRole("button", { name: "确认删除" }));
-    expect(readTaskVersions("evaluation", "a")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "删除" })).toBeDisabled();
   });
   it("keeps archived drafting in its original page while other versions stay read-only", () => {
     const old = recordTaskVersion("drafting", { id: "a", title: "起草任务", status: "已完成" }, { session: { body: "归档正文", currentStep: 5 } })!;
     const archived = archiveTaskVersion("drafting", "a", old.id);
     render(<MemoryRouter initialEntries={[`/policy-writing/drafting?taskId=a&taskVersion=${archived.id}`]}><TaskVersionBoundary><div>原起草编辑页面</div><TaskHistoryButton /></TaskVersionBoundary></MemoryRouter>);
     expect(screen.getByText("原起草编辑页面")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "版本管理" }));
+    fireEvent.click(screen.getByRole("button", { name: "版本历史" }));
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent("创建时间");
     expect(dialog).toHaveTextContent("修改时间");
     expect(dialog).toHaveTextContent("已归档");
     expect(screen.queryByRole("button", { name: "编辑" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "删除" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "删除" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "基于此版本重跑" })).not.toBeInTheDocument();
   });
   it("places the drafting history entry in the local action row without a duplicate toolbar", () => {
     recordTaskVersion("drafting", { id: "a", title: "起草任务", status: "已完成" });
     render(<MemoryRouter initialEntries={["/policy-writing/drafting?taskId=a"]}><TaskVersionBoundary><div aria-label="起草操作"><TaskHistoryButton /></div></TaskVersionBoundary></MemoryRouter>);
-    expect(screen.getAllByRole("button", { name: "版本管理" })).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "版本管理" }));
+    expect(screen.getAllByRole("button", { name: "版本历史" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "版本历史" }));
     expect(screen.getByRole("dialog")).toHaveTextContent("第 1 版");
   });
   it.each([
@@ -129,7 +122,7 @@ describe("task version entry", () => {
     recordTaskVersion("evaluation", { id: "a", title: "任务", status: "进行中" });
     show("");
     expect(screen.getByLabelText("最新内容")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "版本管理" }));
+    fireEvent.click(screen.getByRole("button", { name: "版本历史" }));
     expect(screen.getByRole("dialog")).toHaveTextContent("第 1 版");
   });
   it("renders the chosen version using the original detail component in read-only mode", () => {
