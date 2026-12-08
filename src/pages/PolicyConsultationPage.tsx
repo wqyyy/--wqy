@@ -6,11 +6,13 @@ interface FundingResult {
   maxAmountWan: number | null;
   includedItemCount: number | null;
   matchedItemCount: number | null;
+  exclusionReasons: Array<{ reason: string; count: number }>;
 }
 function FundingResultPanel({ result }: { result: FundingResult }) {
   return <section aria-label="资金测算结果" className="my-4 space-y-1 text-left">
-    <p className="text-sm leading-7 text-[#c21b30]">预计最高可获得资金支持 <strong className="mx-1 text-2xl font-semibold tabular-nums">{result.maxAmountWan === null ? "XXXX" : result.maxAmountWan.toLocaleString("zh-CN")}</strong>万元</p>
-    <p className="text-sm leading-6 text-gray-600">已计入事项 <span className="font-medium tabular-nums">{result.includedItemCount ?? "—"}/{result.matchedItemCount ?? "—"}</span> 项</p>
+    <p className="text-sm leading-7 text-[#c21b30]">预计最高可获得资金支持 <strong className="mx-1 text-2xl font-semibold tabular-nums">{result.maxAmountWan === null ? "XXXX" : result.maxAmountWan.toLocaleString("zh-CN")}</strong>万元（理论值）</p>
+    <p className="text-sm leading-6 text-gray-600">本次匹配{result.matchedItemCount ?? "—"}项，其中{result.includedItemCount ?? "—"}项计入测算，{result.matchedItemCount !== null && result.includedItemCount !== null ? result.matchedItemCount - result.includedItemCount : "—"}项未计入{result.exclusionReasons.length > 0 && `（${result.exclusionReasons.map(item => item.reason).join("；")}）`}。</p>
+    <p className="pt-1 text-xs leading-5 text-gray-500">根据本次检索到且具有明确金额上限的事项汇总，不校验企业资格、项目投资额、政策互斥或累计上限，不代表企业实际可获得金额；实际支持金额以申报审核结果为准。</p>
   </section>;
 }
 
@@ -45,7 +47,7 @@ export default function PolicyConsultationPage() {
                 </div>
               </div>}
             </section>
-            <FundingResultPanel result={{ maxAmountWan: null, includedItemCount: 3, matchedItemCount: 6 }} />
+            <FundingResultPanel result={{ maxAmountWan: null, includedItemCount: 3, matchedItemCount: 6, exclusionReasons: [{ reason: "未明确金额上限", count: 3 }] }} />
             <article aria-label="政策回答正文" className="text-sm leading-7">
               <p>结合经开区现行政策，汽车行业的奖励主要集中在<strong>经开区两级产业政策</strong>和<strong>北京市级资金</strong>上，按可申报状态分述如下。</p>
               <h2 className="font-semibold">政策定位</h2>
