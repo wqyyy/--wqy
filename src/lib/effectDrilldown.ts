@@ -43,20 +43,22 @@ export function itemRedemptionStatus(item: BusinessRecord, records: BusinessReco
   if (item.confirmed === false && item.redeemed === false) return "未开始";
   return undefined;
 }
-export type ItemListQuery = { name: string; startFrom: string; startTo: string; endFrom: string; endTo: string };
-export const EMPTY_ITEM_QUERY: ItemListQuery = { name: "", startFrom: "", startTo: "", endFrom: "", endTo: "" };
+export type ItemListQuery = { name: string; startFrom: string; startTo: string; endFrom: string; endTo: string; paidFrom?: string; paidTo?: string };
+export const EMPTY_ITEM_QUERY: ItemListQuery = { name: "", startFrom: "", startTo: "", endFrom: "", endTo: "", paidFrom: "", paidTo: "" };
 export function filterItemListRecords(records: BusinessRecord[], query: ItemListQuery) {
   const name = query.name.trim().toLowerCase();
   return records.filter(r => (!name || r.name.toLowerCase().includes(name)) &&
     (!query.startFrom || !!r.startDate && r.startDate >= query.startFrom) &&
     (!query.startTo || !!r.startDate && r.startDate <= query.startTo) &&
     (!query.endFrom || !!r.endDate && r.endDate >= query.endFrom) &&
-    (!query.endTo || !!r.endDate && r.endDate <= query.endTo));
+    (!query.endTo || !!r.endDate && r.endDate <= query.endTo) &&
+    (!query.paidFrom || !!r.lastPaidDate && r.lastPaidDate >= query.paidFrom) &&
+    (!query.paidTo || !!r.lastPaidDate && r.lastPaidDate <= query.paidTo));
 }
 export const DETAIL_CONFIG: Record<DetailKind, { title: string; columns: Column[]; dateLabel: string }> = {
   policy: { title: "政策文件明细", dateLabel: "发布日期", columns: [{ key: "name", label: "政策名称" }, { key: "level", label: "政策级别" }, { key: "department", label: "发文部门" }, { key: "code", label: "政策文号" }, { key: "date", label: "发布日期" }, { key: "status", label: "政策状态" }] },
   interpretation: { title: "政策解读明细", dateLabel: "解读发布日期", columns: [{ key: "name", label: "解读标题" }, { key: "policyName", label: "关联政策" }, { key: "department", label: "发布部门" }, { key: "date", label: "发布日期" }] },
-  item: { title: "政策事项明细", dateLabel: "事项发布时间", columns: [{ key: "name", label: "事项名称" }, { key: "policyName", label: "关联政策" }, { key: "department", label: "主管部门" }, { key: "itemType", label: "事项类型" }, { key: "method", label: "兑现方式" }, { key: "field", label: "扶持领域" }, { key: "startDate", label: "申报开始时间" }, { key: "endDate", label: "申报截止时间" }, { key: "applicationStatus", label: "申报状态" }, { key: "redemptionStatus", label: "兑现状态" }] },
+  item: { title: "政策事项明细", dateLabel: "事项发布时间", columns: [{ key: "name", label: "事项名称" }, { key: "policyName", label: "关联政策" }, { key: "department", label: "主管部门" }, { key: "itemType", label: "事项类型" }, { key: "method", label: "兑现方式" }, { key: "field", label: "扶持领域" }, { key: "startDate", label: "申报开始时间" }, { key: "endDate", label: "申报截止时间" }, { key: "applicationStatus", label: "申报状态" }, { key: "redemptionStatus", label: "兑现状态" }, { key: "lastPaidDate", label: "兑现时间" }] },
   result: { title: "扶持结果明细", dateLabel: "结果确认时间", columns: [{ key: "enterpriseName", label: "企业名称" }, { key: "itemName", label: "事项名称" }, { key: "department", label: "主管部门" }, { key: "approvedAmount", label: "核定金额（元）" }, { key: "date", label: "确认时间" }, { key: "status", label: "扶持结果状态" }] },
   fund: { title: "兑现资金明细", dateLabel: "实际拨付日期", columns: [{ key: "enterpriseName", label: "企业名称" }, { key: "creditCode", label: "统一社会信用代码" }, { key: "itemName", label: "兑现事项" }, { key: "department", label: "主管部门" }, { key: "method", label: "兑现方式" }, { key: "field", label: "扶持领域" }, { key: "amount", label: "实际拨付（元）" }, { key: "date", label: "兑现时间" }] },
   enterprise: { title: "扶持企业明细", dateLabel: "获得扶持时间", columns: [{ key: "name", label: "企业名称" }, { key: "creditCode", label: "统一社会信用代码" }, { key: "scale", label: "企业规模" }, { key: "field", label: "所属产业" }, { key: "capital", label: "注册资本（万元）" }, { key: "supportCount", label: "扶持事项数" }, { key: "paidAmount", label: "累计实际兑现（元）" }] },

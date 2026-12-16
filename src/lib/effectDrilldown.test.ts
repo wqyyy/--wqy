@@ -3,9 +3,19 @@ import { EFFECT_DEPARTMENTS } from "@/data/effectPublicationCounts";
 import { EFFECT_FUND_DEPARTMENTS, EFFECT_FUND_METHODS } from "@/data/effectFundingAmounts";
 import { EFFECT_OFFICIAL_RECORDS } from "@/data/effectOfficialRecords";
 import { summarizeEnterpriseCategories } from "./effectDrilldown";
+import { EMPTY_ITEM_QUERY, filterItemListRecords } from "./effectDrilldown";
 import { DEMO_RECORDS, DEMO_APPLICATIONS, REFERENCE_RECORDS, csvCell, effectRecordHref, filterRecords, resolveDrill, summarizeRecords, type BusinessRecord } from "./effectDrilldown";
 
 describe("effect dashboard business drill-down", () => {
+  it("filters item redemption dates inclusively and excludes unpaid items", () => {
+    const records = [
+      { id: "a", kind: "item", name: "已拨付事项", lastPaidDate: "2026-12-01" },
+      { id: "b", kind: "item", name: "未拨付事项" },
+    ] as BusinessRecord[];
+    expect(filterItemListRecords(records, { ...EMPTY_ITEM_QUERY, paidFrom: "2026-12-01", paidTo: "2026-12-01" }).map(item => item.id)).toEqual(["a"]);
+    expect(filterItemListRecords(records, { ...EMPTY_ITEM_QUERY, paidFrom: "2026-12-02" })).toHaveLength(0);
+    expect(filterItemListRecords(records, EMPTY_ITEM_QUERY)).toHaveLength(2);
+  });
   it("matches dashboard funding amounts by department and redemption method", () => {
     const toCents = (value: number) => Math.round(value * 100);
     const total = EFFECT_FUND_DEPARTMENTS.reduce((sum, d) => sum + toCents(d.amount), 0);
